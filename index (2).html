@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Fehime Hoca’yla 2026 anıları</title>
+<link rel="stylesheet" href="./rosebud/game-defaults.css" />
+<script src="./rosebud/game-defaults.js" defer></script>
+<script type="importmap">{ "imports": {} }</script>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Nunito:wght@600;800&display=swap" rel="stylesheet">
+<style>
+html, body, #game-container { width: 100%; height: 100%; margin: 0; padding: 0; background: #2a1608; overflow: hidden; }
+body { touch-action: none; font-family: 'Nunito', sans-serif; color: #422a18; }
+canvas { display: block; }
+.ov { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 20; background: rgba(60,30,10,.55); }
+.hidden { display: none !important; }
+.card { background: #fffaf2; border: 4px solid #f0b878; border-radius: 24px; padding: 20px; max-width: 420px; width: 100%; text-align: center; box-shadow: 0 16px 40px rgba(0,0,0,.4); }
+h1, h2, .fd { font-family: 'Fredoka', sans-serif; margin: 6px 0; }
+.btn { font-family: 'Fredoka'; font-weight: 700; font-size: 15px; border: 2px solid #fff5e6; border-radius: 14px; padding: 10px 14px; min-height: 44px; background: linear-gradient(#ff9f43, #e66e14); color: #fff; box-shadow: 0 3px 0 #a84805; }
+.btn.alt { background: #fffdf9; color: #422a18; border-color: #ecc49e; box-shadow: 0 3px 0 #d9a77a; }
+#hud { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 10; background: rgba(255,255,255,.93); border: 2px solid #f6c98f; border-radius: 16px; padding: 6px 10px; display: flex; gap: 8px; align-items: center; }
+#hud b { background: #fde9c4; border-radius: 10px; padding: 3px 8px; font-family: 'Fredoka'; font-size: 13px; white-space: nowrap; }
+#cap { position: absolute; left: 8px; right: 8px; bottom: 10px; z-index: 10; background: rgba(255,255,255,.95); border: 2px solid #f6c98f; border-radius: 16px; padding: 10px; }
+#capText { font-weight: 800; font-size: 14px; margin-bottom: 8px; }
+#capBtns { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+</style>
+</head>
+<body>
+<div id="game-container" style="position:relative">
+  <canvas id="c"></canvas>
+  <div id="hud" class="hidden"><b id="badge"></b><div style="flex:1"><div class="fd" id="htitle" style="font-size:14px;margin:0"></div><div id="hint" style="font-size:11px;color:#b45309"></div></div><b id="score"></b></div>
+  <div id="cap" class="hidden"><div id="capText"></div><div id="capBtns"></div></div>
+  <div id="title" class="ov"><div class="card"><div style="font-size:12px;font-weight:800">☀️ TDV Antalya Kız Yurdu • 2026 Anı Albümü</div><h1>Fehime Hoca’yla 2026 anıları</h1><p style="font-size:13px"></p><p style="font-size:12px">👆 Yürümek için dokunun • Eşyalara dokunarak etkileşin • Arabayı parmağınızla sürün</p><button class="btn" id="startBtn" style="width:100%">Yolculuğa Başla ✨</button></div></div>
+  <div id="cal" class="ov hidden"><div class="card"><div style="background:#be123c;color:#fff;border-radius:12px;padding:4px" class="fd">2026</div><h2 id="calDate"></h2><div id="calSub" style="color:#be123c;font-weight:800"></div></div></div>
+  <div id="wardrobe" class="ov hidden"><div class="card"><h2>Bugünün Şalını Seçin 🧕</h2><div id="wbtns" style="display:grid;gap:8px"></div></div></div>
+  <div id="ending" class="ov hidden"><div class="card"><div style="font-size:36px">🎂🌼💛🕯️</div><div style="font-weight:800;font-size:12px">8 Aralık 2026</div><h2>İyi ki Doğdunuz Hocam!</h2><p style="font-weight:800;font-style:italic;background:#fff;border-radius:14px;padding:12px;border:1px solid #f6c98f">Biz öğrencilerinize verilmiş güzel bir hediyesiniz... İyi ki doğdunuz, iyi ki varsınız Hocam!</p><div style="font-size:12px;font-weight:800;color:#be123c;margin-bottom:10px">— Ayrin ❤️</div><button class="btn" id="restartBtn">Baştan İzle 🔄</button></div></div>
+</div>
+<script src="https://rosebud.ai/sdk/v1/rosebud.js"></script>
+<script type="module" src="main.js"></script>
+<script src="https://storage.googleapis.com/rosebud_staticfiles/ProgressLogger.js"></script>
+</body>
+</html>

@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Fehime Hoca'nın Bir Yılı — TDV Antalya Kız Yurdu</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+* { box-sizing: border-box; user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+body { font-family: 'Nunito', sans-serif; background: radial-gradient(circle at top, #fff8eb 0%, #f9e2c4 55%, #efc69b 100%); margin: 0; padding: 0; min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow-x: hidden; color: #422a18; }
+h1, h2, h3, .font-display { font-family: 'Fredoka', sans-serif; }
+#game-shell { width: 100%; max-width: 960px; margin: 6px auto; padding: 0 10px; }
+.canvas-container { position: relative; width: 100%; aspect-ratio: 16 / 10; max-height: 67vh; border-radius: 24px; overflow: hidden; box-shadow: 0 20px 44px -10px rgba(95, 52, 18, 0.35), 0 0 0 4px #fffaf2, 0 0 0 7px #dfaa74; background: #1e293b; }
+canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
+.btn-cozy { background: linear-gradient(180deg, #ff9f43 0%, #e66e14 100%); color: #fff; border: 2px solid #fff5e6; box-shadow: 0 4px 0 #a84805, 0 8px 16px rgba(230, 110, 20, 0.32); transition: transform 0.12s ease, filter 0.12s ease; }
+.btn-cozy:hover { filter: brightness(1.06); transform: translateY(-1px); }
+.btn-cozy:active { transform: translateY(3px); box-shadow: 0 1px 0 #a84805; }
+.btn-choice { background: #fffdf9; border: 2px solid #ecc49e; color: #422a18; box-shadow: 0 3px 0 #d9a77a; transition: all 0.15s ease; }
+.btn-choice:hover { background: #fff3e0; border-color: #e66e14; transform: translateY(-2px); }
+@keyframes calendarFlip { 0% { transform: perspective(700px) rotateX(-65deg) scale(0.85); opacity: 0; } 60% { transform: perspective(700px) rotateX(8deg) scale(1.03); opacity: 1; } 100% { transform: perspective(700px) rotateX(0deg) scale(1); opacity: 1; } }
+.calendar-anim { animation: calendarFlip 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+@keyframes floatSlow { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-5px); } }
+.animate-float { animation: floatSlow 3s ease-in-out infinite; }
+</style>
+</head>
+<body>
+
+<div id="game-shell">
+<div id="hud-bar" class="hidden bg-white/95 backdrop-blur-md rounded-2xl px-3.5 py-2 mb-2 shadow-md border-2 border-amber-200 flex flex-wrap items-center justify-between gap-2">
+<div class="flex items-center gap-2.5">
+<span id="hud-badge" class="bg-amber-100 text-amber-950 font-display font-bold px-3 py-1 rounded-xl text-xs sm:text-sm border border-amber-300 shadow-2xs">07:30</span>
+<div>
+<div id="hud-title" class="font-display font-bold text-amber-950 text-xs sm:text-sm leading-tight">Antalya'daki Ev</div>
+<div id="hud-hint" class="text-[11px] sm:text-xs text-amber-700 font-semibold">Gardıroba veya kahveye dokunun</div>
+</div>
+</div>
+<div class="flex items-center gap-2 ml-auto">
+<button onclick="openSceneJumpMenu()" class="px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 font-display font-bold text-xs cursor-pointer transition">📅 Sahneler (<span id="scene-counter">1/17</span>)</button>
+<button id="mute-btn" onclick="toggleMute()" title="Sesi Aç/Kapat" class="w-8 h-8 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 flex items-center justify-center text-amber-900 text-sm cursor-pointer">🔊</button>
+</div>
+</div>
+
+<div class="canvas-container" id="canvas-wrap">
+<canvas id="gameCanvas"></canvas>
+
+<div id="title-overlay" class="absolute inset-0 bg-gradient-to-b from-amber-950/50 via-amber-900/40 to-amber-950/80 backdrop-blur-[2px] flex flex-col items-center justify-center p-4 text-center z-20">
+<div class="bg-white/95 rounded-3xl p-5 sm:p-7 max-w-md w-full shadow-2xl border-4 border-amber-300 animate-float">
+<div class="inline-block bg-amber-100 text-amber-900 text-xs font-extrabold px-3 py-1 rounded-full mb-2 border border-amber-300">☀️ TDV Antalya Kız Yurdu • 2026 Anı Albümü</div>
+<h1 class="text-2xl sm:text-3xl font-bold text-amber-950 mb-2 leading-tight">Fehime Hoca'nın Bir Yılı</h1>
+<p class="text-xs sm:text-sm text-amber-800 mb-5 font-semibold">Sabahın ilk ışığından 2026'nın en özel anılarına uzanan sıcacık bir yolculuk...</p>
+<button onclick="startGame()" class="btn-cozy font-display font-bold text-base sm:text-lg px-8 py-3 rounded-2xl w-full cursor-pointer">Yolculuğa Başla ✨</button>
+</div>
+</div>
+
+<div id="calendar-overlay" class="hidden absolute inset-0 bg-amber-950/65 backdrop-blur-xs flex items-center justify-center p-4 z-30">
+<div id="calendar-card" class="calendar-anim bg-white rounded-3xl overflow-hidden shadow-2xl border-4 border-amber-200 max-w-xs w-full text-center">
+<div class="bg-gradient-to-r from-rose-600 to-red-700 text-white py-2.5 px-4 flex items-center justify-between">
+<span class="w-3 h-3 rounded-full bg-amber-200 shadow-inner"></span>
+<span id="cal-year" class="font-display font-bold tracking-widest text-sm uppercase">2026</span>
+<span class="w-3 h-3 rounded-full bg-amber-200 shadow-inner"></span>
+</div>
+<div class="p-5 bg-gradient-to-b from-amber-50 to-white">
+<div id="cal-date" class="font-display text-2xl sm:text-3xl font-bold text-amber-950 mb-1">15 Ocak 2026</div>
+<div id="cal-subtitle" class="text-xs sm:text-sm font-bold text-rose-700">Piyano & Şarkılar</div>
+</div>
+</div>
+</div>
+
+<div id="wardrobe-overlay" class="hidden absolute inset-0 bg-amber-950/55 backdrop-blur-xs flex items-center justify-center p-4 z-20">
+<div class="bg-white rounded-3xl p-5 max-w-sm w-full shadow-2xl border-4 border-amber-300">
+<h2 class="font-display text-lg sm:text-xl font-bold text-amber-950 text-center mb-3">Bugünün Şalını Seçin 🧕</h2>
+<div class="grid grid-cols-2 gap-2 max-h-64 overflow-y-auto pr-1">
+<button onclick="selectOutfit(0)" class="btn-choice p-2 rounded-xl flex items-center gap-2 text-left"><span class="w-8 h-8 rounded-lg border border-rose-300" style="background:#fecdd3"></span><div class="text-xs font-bold">Bordo Şal</div></button>
+<button onclick="selectOutfit(1)" class="btn-choice p-2 rounded-xl flex items-center gap-2 text-left"><span class="w-8 h-8 rounded-lg border border-emerald-300" style="background:#a7f3d0"></span><div class="text-xs font-bold">Zümrüt Şal</div></button>
+<button onclick="selectOutfit(2)" class="btn-choice p-2 rounded-xl flex items-center gap-2 text-left"><span class="w-8 h-8 rounded-lg border border-sky-300" style="background:#bae6fd"></span><div class="text-xs font-bold">Gök Mavisi</div></button>
+<button onclick="selectOutfit(0)" class="btn-choice p-2 rounded-xl flex items-center gap-2 text-left"><span class="w-8 h-8 rounded-lg border border-amber-300" style="background:#fde68a"></span><div class="text-xs font-bold">Altın Sarısı</div></button>
+<button onclick="selectOutfit(0)" class="btn-choice p-2 rounded-xl flex items-center gap-2 text-left"><span class="w-8 h-8 rounded-lg border border-purple-300" style="background:#e9d5ff"></span><div class="text-xs font-bold">Lila</div></button>
+<button onclick="selectOutfit(1)" class="btn-choice p-2 rounded-xl flex items-center gap-2 text-left"><span class="w-8 h-8 rounded-lg border border-stone-300" style="background:#e7e5e4"></span><div class="text-xs font-bold">Gri</div></button>
+<button onclick="selectOutfit(2)" class="btn-choice p-2 rounded-xl flex items-center gap-2 text-left"><span class="w-8 h-8 rounded-lg border border-red-400" style="background:#dc2626"></span><div class="text-xs font-bold">Kırmızı Formal</div></button>
+<button onclick="selectOutfit(1)" class="btn-choice p-2 rounded-xl flex items-center gap-2 text-left"><span class="w-8 h-8 rounded-lg border border-blue-400" style="background:#1e3a8a"></span><div class="text-xs font-bold">Lacivert Formal</div></button>
+</div>
+</div>
+</div>
+
+<div id="jump-overlay" class="hidden absolute inset-0 bg-amber-950/70 backdrop-blur-xs flex items-center justify-center p-3 z-30">
+<div class="bg-white rounded-3xl p-4 sm:p-5 max-w-2xl w-full shadow-2xl border-4 border-amber-300 max-h-[90%] overflow-y-auto">
+<div class="flex items-center justify-between mb-3">
+<h2 class="font-display text-lg sm:text-xl font-bold text-amber-950">📅 Anı ve Sahne Seçici</h2>
+<button onclick="closeSceneJumpMenu()" class="px-3 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-bold text-xs border border-amber-300 cursor-pointer">Kapat ✕</button>
+</div>
+<div id="jump-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+</div>
+</div>
+
+<div id="caption-bar" class="hidden absolute inset-x-3 bottom-3 sm:inset-x-5 sm:bottom-4 z-20">
+<div class="bg-white/95 backdrop-blur-md rounded-2xl px-4 py-3 shadow-xl border-2 border-amber-300 flex flex-col sm:flex-row items-center justify-between gap-2.5 max-w-3xl mx-auto">
+<div class="flex items-center gap-2.5 text-center sm:text-left">
+<span id="cap-icon" class="text-2xl shrink-0">✨</span>
+<p id="cap-text" class="text-xs sm:text-sm font-bold text-amber-950 leading-snug">Günaydın Hocam!</p>
+</div>
+<div id="cap-actions" class="flex items-center gap-2 shrink-0"></div>
+</div>
+</div>
+
+<div id="ending-overlay" class="hidden absolute inset-0 bg-amber-950/75 backdrop-blur-xs flex items-center justify-center p-4 z-30">
+<div class="bg-gradient-to-b from-white via-amber-50 to-amber-100 rounded-3xl p-5 sm:p-7 max-w-md w-full shadow-2xl border-4 border-amber-400 text-center">
+<div class="text-4xl mb-2">🎂🌼💛🕯️</div>
+<div class="inline-block bg-amber-200 text-amber-950 text-xs font-extrabold px-3 py-1 rounded-full mb-2">8 Aralık 2026</div>
+<h2 class="font-display text-2xl sm:text-3xl font-bold text-amber-950 mb-3">İyi ki Doğdunuz Hocam!</h2>
+<p class="text-sm sm:text-base text-amber-950 font-bold italic leading-relaxed mb-4 bg-white/80 p-4 rounded-2xl border border-amber-300">"Biz öğrencilerinize verilmiş en güzel hediyesiniz... İyi ki doğdunuz, iyi ki varsınız Hocam!"</p>
+<div class="text-xs font-extrabold text-rose-700 mb-2">— Ayrin ❤️</div>
+<div class="text-[11px] text-amber-700 italic mb-4">Ayrin'den küçük bir doğum günü hediyesi... Umarım beğenmiştir. 😊</div>
+<button onclick="restartGame()" class="btn-cozy font-display font-bold text-sm px-6 py-2.5 rounded-2xl cursor-pointer">Baştan İzle 🔄</button>
+</div>
+</div>
+</div>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const VW = 800;
+const VH = 500;
+
+const keys = {};
+window.addEventListener('keydown', e => { keys[e.key] = true; });
+window.addEventListener('keyup',   e => { keys[e.key] = false; });
+
+function resizeCanvas() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = rect.width * dpr;
+    canvas.height = rect.height * dpr;
+    ctx.setTransform(canvas.width / VW, 0, 0, canvas.height / VH, 0, 0);
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+let audioCtx = null;
+let isMuted = false;
+function initAudio() {
+    if (!audioCtx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) audioCtx = new AC(); }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+}
+function toggleMute() { isMuted = !isMuted; document.getElementById('mute-btn').textContent = isMuted ? '🔇' : '🔊'; }
+function playTone(freq, duration = 0.35, type = 'sine', delay = 0, vol = 0.11) {
+    if (isMuted) return;
+    initAudio(); if (!audioCtx) return;
+    const now = audioCtx.currentTime + delay;
+    const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, now);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.exponentialRampToValueAtTime(vol, now + 0.03);
+    g.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    o.connect(g); g.connect(audioCtx.destination);
+    o.start(now); o.stop(now + duration + 0.03);
+}
+function playChime() { [523.25, 659.25, 783.99].forEach((f, i) => playTone(f, 0.3, 'sine', i * 0.07, 0.09)); }
+function playBirthdaySong() {
+    const notes = [{f:392,d:0.25,t:0},{f:392,d:0.25,t:0.28},{f:440,d:0.45,t:0.56},{f:392,d:0.45,t:1.05},{f:523.25,d:0.45,t:1.55},{f:493.88,d:0.75,t:2.05}];
+    notes.forEach(n => playTone(n.f, n.d, 'triangle', n.t, 0.14));
+}
+
+const OUTFITS = [
+    { name: 'Bordo Şal & Kırmızı Triko', hijab: '#881337', hijabTrim: '#4c0519', coat: '#dc2626', pants: '#1e293b', beanie: true },
+    { name: 'Zümrüt Yeşili Şal & Lacivert', hijab: '#059669', hijabTrim: '#064e3b', coat: '#1e3a8a', pants: '#cbd5e1', beanie: false },
+    { name: 'Gök Mavisi Şal & Krem', hijab: '#0284c7', hijabTrim: '#0369a1', coat: '#fef3c7', pants: '#e2e8f0', beanie: false }
+];
+
+const SCENES = [
+    { id: 'home', badge: '07:30', title: "Antalya'daki Ev", hint: 'Gardıroba veya kahveye dokunun', calendar: null },
+    { id: 'driving', badge: '08:00', title: 'Antalya Sahil Yolu (Volkswagen)', hint: 'Ok tuşları ile sürün, öğrencileri alın', calendar: null },
+    { id: 'entrance', badge: '08:30', title: 'TDV Antalya Kız Yurdu — Giriş', hint: 'Parmak izi okuyucuya dokunun', calendar: null },
+    { id: 'corridor', badge: '08:45', title: 'Yurt Koridoru & Asansör', hint: 'Öğrencilerle günaydınlaşın', calendar: null },
+    { id: 'yemekhane', badge: '09:00', title: 'Yemekhane', hint: 'Sağ üst köşedeki Ayrin\'e dokunun', calendar: null },
+    { id: 'office', badge: '10:30', title: 'Müdire Odası — Fehime Hoca', hint: 'Tabloya ve panellere dokunun', calendar: null },
+    { id: 'jan_piano', badge: '15 Ocak 2026', title: 'Piyano & Şarkılar', hint: 'Piyano tuşlarına dokunarak şarkıya eşlik edin', calendar: { date: '15 Ocak 2026', sub: 'Piyano & Şarkılar 🎹' } },
+    { id: 'feb1_kepez', badge: '1 Şubat 2026', title: "Kepez'de Sağanak Yağmur", hint: 'Yağmur altında güvenli Volkswagen yolculuğu', calendar: { date: '1 Şubat 2026', sub: "Kepez'de Sağanak Yağmur 🌧️" } },
+    { id: 'feb4_cinema', badge: '4 Şubat 2026', title: 'Sinema Salonu', hint: 'Perdeye dokunun ve kahkahalara katılın', calendar: { date: '4 Şubat 2026', sub: 'Sinema Salonu 🎬' } },
+    { id: 'apr5_waterfall', badge: '5 Nisan 2026', title: 'Dağlar ve Şelaleler', hint: 'Antalya doğasında huzurlu hafta sonu', calendar: { date: '5 Nisan 2026', sub: 'Dağlar ve Şelaleler 🏞️' } },
+    { id: 'apr29_competition', badge: '29 Nisan 2026', title: 'Yarışma Sahnesi', hint: 'Alkışlamak ve kupayı görmek için dokunun', calendar: { date: '29 Nisan 2026', sub: 'Yarışma Sahnesi 🏆' } },
+    { id: 'jun18_kaleici', badge: '18 Haziran 2026', title: 'Kaleiçi & Bir Kase Kiraz', hint: 'Ailesiyle Kaleiçi ve kırmızı kiraz ikramı', calendar: { date: '18 Haziran 2026', sub: 'Kaleiçi & Bir Kase Kiraz 🍒' } },
+    { id: 'oct20_akdeniz', badge: '20 Ekim 2026', title: 'Akdeniz Üni & Mikail Hoca', hint: 'Topluluklar haftası ve sıcak tost molası', calendar: { date: '20 Ekim 2026', sub: 'Akdeniz Üniversitesi & Mikail Hoca 🏹' } },
+    { id: 'always_coffee', badge: 'Her Zaman', title: 'Ofiste İki Fincan Kahve', hint: 'Köpüklü kahveye dokunun', calendar: { date: 'Her Zaman', sub: 'Kahve Molası ☕' } },
+    { id: 'always_talk', badge: 'Her Zaman', title: 'Dertleşmek & Sabır', hint: 'Şefkatli dinleyiş ve huzur', calendar: { date: 'Her Zaman', sub: 'Dertleşmek & Rehberlik 💬' } },
+    { id: 'sometimes_walk', badge: 'Bazen', title: 'Kısa Bir Nefes', hint: 'Doğada ferah bir yürüyüş', calendar: { date: 'Bazen', sub: 'Doğa Yürüyüşü 🌊' } },
+    { id: 'dec8_birthday', badge: '8 Aralık 2026', title: 'Sürpriz Doğum Günü Kutlaması', hint: 'Mumları üflemek için pastaya dokunun!', calendar: { date: '8 Aralık 2026', sub: 'Özel Bir Gün... 🎂💛' } }
+];
+
+const state = {
+    started: false, sceneIndex: 0, outfitIndex: 0, sceneTime: 0, flags: {},
+    particles: [], notes: [], confetti: [], candlesLit: true, pianoNotesCount: 0,
+    car: null, walkers: null, pickedStudents: 0,
+    raindrops: Array.from({ length: 85 }, () => ({ x: Math.random() * VW, y: Math.random() * VH, l: 14 + Math.random() * 14, s: 8 + Math.random() * 5 })),
+};
+
+function startGame() {
+    initAudio(); playChime();
+    document.getElementById('title-overlay').classList.add('hidden');
+    document.getElementById('hud-bar').classList.remove('hidden');
+    document.getElementById('caption-bar').classList.remove('hidden');
+    state.started = true;
+    goToScene(0);
+    requestAnimationFrame(loop);
+}
+function restartGame() { document.getElementById('ending-overlay').classList.add('hidden'); goToScene(0); }
+
+function openSceneJumpMenu() {
+    const grid = document.getElementById('jump-grid'); grid.innerHTML = '';
+    SCENES.forEach((s, i) => {
+        const btn = document.createElement('button');
+        btn.className = (i === state.sceneIndex ? 'bg-amber-200 border-amber-500 ' : 'btn-choice ') + 'p-2.5 rounded-xl border-2 text-left flex items-center justify-between gap-2 cursor-pointer';
+        btn.innerHTML = `<span class="font-display font-bold text-xs sm:text-sm text-amber-950 truncate">${i + 1}. ${s.title}</span><span class="text-[11px] font-extrabold bg-white/80 px-2 py-0.5 rounded-lg text-rose-700 shrink-0">${s.badge}</span>`;
+        btn.onclick = () => { closeSceneJumpMenu(); goToScene(i); };
+        grid.appendChild(btn);
+    });
+    document.getElementById('jump-overlay').classList.remove('hidden');
+}
+function closeSceneJumpMenu() { document.getElementById('jump-overlay').classList.add('hidden'); }
+
+function goToScene(idx) {
+    state.sceneIndex = idx; state.sceneTime = 0; state.flags = {};
+    state.notes = []; state.candlesLit = true; state.pianoNotesCount = 0;
+    state.car = null; state.walkers = null; state.pickedStudents = 0;
+    const s = SCENES[idx];
+    document.getElementById('hud-badge').textContent = s.badge;
+    document.getElementById('hud-title').textContent = s.title;
+    document.getElementById('hud-hint').textContent = s.hint;
+    document.getElementById('scene-counter').textContent = `${idx + 1}/${SCENES.length}`;
+    if (s.id === 'dec8_birthday') {
+        state.confetti = Array.from({ length: 55 }, () => ({
+            x: Math.random() * VW, y: Math.random() * VH - VH,
+            w: 6 + Math.random() * 6, h: 4 + Math.random() * 5,
+            c: ['#facc15','#fb7185','#38bdf8','#fde047','#f97316'][Math.floor(Math.random() * 5)],
+            vy: 1.2 + Math.random() * 1.8, rot: Math.random() * Math.PI
+        }));
+    }
+    if (s.calendar) showCalendarFlip(s.calendar.date, s.calendar.sub, () => setupSceneCaption(s.id));
+    else setupSceneCaption(s.id);
+}
+
+function showCalendarFlip(dateStr, subStr, onDone) {
+    const overlay = document.getElementById('calendar-overlay');
+    const card = document.getElementById('calendar-card');
+    document.getElementById('cal-date').textContent = dateStr;
+    document.getElementById('cal-subtitle').textContent = subStr;
+    card.classList.remove('calendar-anim'); void card.offsetWidth; card.classList.add('calendar-anim');
+    overlay.classList.remove('hidden');
+    playTone(587.33, 0.25, 'triangle', 0, 0.08); playTone(880, 0.35, 'triangle', 0.12, 0.08);
+    setTimeout(() => { overlay.classList.add('hidden'); if (onDone) onDone(); }, 1550);
+}
+
+function setCaption(icon, text, buttons = []) {
+    document.getElementById('cap-icon').textContent = icon;
+    document.getElementById('cap-text').textContent = text;
+    const box = document.getElementById('cap-actions'); box.innerHTML = '';
+    buttons.forEach((b, i) => {
+        const btn = document.createElement('button');
+        btn.className = (i === 0 ? 'btn-cozy ' : 'btn-choice ') + 'font-display font-bold text-xs sm:text-sm px-3.5 py-2 rounded-xl cursor-pointer';
+        btn.textContent = b.label;
+        btn.onclick = () => { playTone(520, 0.1, 'triangle', 0, 0.07); b.action(); };
+        box.appendChild(btn);
+    });
+}
+
+function selectOutfit(idx) {
+    state.outfitIndex = idx; state.flags.dressed = true;
+    document.getElementById('wardrobe-overlay').classList.add('hidden');
+    playChime(); spawnSparkles(185, 250); setupSceneCaption('home');
+}
+
+function setupSceneCaption(id) {
+    const nextBtn = { label: 'Devam →', action: () => goToScene(state.sceneIndex + 1) };
+
+    if (id === 'home') {
+        const btns = [
+            { label: state.flags.dressed ? 'Şal Değiştir 🧕' : 'Gardırobu Aç 🧕', action: () => document.getElementById('wardrobe-overlay').classList.remove('hidden') },
+            { label: "Ares'i Sev 🐾", action: () => { playTone(660, 0.15, 'sine', 0, 0.09); spawnSparkles(500, 370); setCaption('🐈', 'Ares mırıldanıyor... "Miyav, güne onunla başlamak ne güzel."', btns); } },
+            nextBtn
+        ];
+        setCaption('☀️', 'Antalya sabahı... Zarif şalı, sıcak kahvesi ve Ares\'iyle güne hazır.', btns);
+    } else if (id === 'driving') {
+        setCaption('🚗', 'Beydağları ve palmiyeler eşliğinde Volkswagen ile yurda doğru... Ok tuşlarıyla sürün, yavaşlayınca öğrencileri alın!', [nextBtn]);
+    } else if (id === 'entrance') {
+        setCaption('👆', 'Parmak izi okuyucu: "Hoş geldiniz Fehime Hocam!"', [
+            { label: state.flags.scanned ? 'Giriş Yapıldı ✓' : 'Parmak İzi Okut', action: () => { state.flags.scanned = true; playChime(); spawnSparkles(520, 240); setupSceneCaption('entrance'); } },
+            nextBtn
+        ]);
+    } else if (id === 'corridor') {
+        setCaption('😊', '"Günaydın Hocam!" — Tek bir gülümsemesi tüm koridoru aydınlatıyor.', [
+            { label: 'Günaydın Kızlar! ❤️', action: () => { state.flags.greeted = true; playChime(); spawnSparkles(350, 260); setupSceneCaption('corridor'); } },
+            nextBtn
+        ]);
+    } else if (id === 'yemekhane') {
+        setCaption('🥐', 'Sağ üst köşeden Ayrin el sallıyor: "Günaydın Hocam!" — "Afiyet olsun güzelim!"', [
+            { label: 'Afiyet Olsun Ayrin! ☕', action: () => { state.flags.ayrinHappy = true; playChime(); spawnSparkles(645, 195); setupSceneCaption('yemekhane'); } },
+            nextBtn
+        ]);
+    } else if (id === 'office') {
+        setCaption('🏛️', 'Sokrates, dalış paletleri, okçuluk yayı, kamp feneri ve Türk kahvesi... Tabloya ve panellere tıklayın!', [nextBtn]);
+    } else if (id === 'jan_piano') {
+        setCaption('🎹', 'Piyano tuşları ve birlikte söylenen şarkılar...', [
+            { label: 'Nota Çal 🎵', action: () => triggerPianoNote() },
+            nextBtn
+        ]);
+    } else if (id === 'feb1_kepez') {
+        setCaption('🌧️', "Kepez'de sağanak yağmur; direksiyonda güven veren sakinlik.", [nextBtn]);
+    } else if (id === 'feb4_cinema') {
+        setCaption('🎬', 'Karanlık salonda durdurulamayan kahkahalar...', [
+            { label: 'Kahkaha At 😂', action: () => { state.flags.laugh = true; playChime(); spawnSparkles(400, 290); } },
+            nextBtn
+        ]);
+    } else if (id === 'apr5_waterfall') {
+        setCaption('🏞️', 'Şelale serinliği ve doğada yenilenen ruhlar.', [nextBtn]);
+    } else if (id === 'apr29_competition') {
+        setCaption('🏆', 'Sahnede sunum heyecanı, tribünde gururla alkışlayan o bakış ve zafer!', [
+            { label: 'Alkışla & Kupa 👏', action: () => { state.flags.won = true; playChime(); spawnSparkles(330, 210); setupSceneCaption('apr29_competition'); } },
+            nextBtn
+        ]);
+    } else if (id === 'jun18_kaleici') {
+        setCaption('🍒', 'Kaleiçi taş sokakları, ailesi ve tam önüne konulan bir kase kırmızı kiraz...', [nextBtn]);
+    } else if (id === 'oct20_akdeniz') {
+        setCaption('🏹', 'Akdeniz Üniversitesi kulüpleri, uzun boylu Mikail Hoca ve sıcak tost ikramı.', [nextBtn]);
+    } else if (id === 'always_coffee') {
+        setCaption('☕', 'İki fincan bol köpüklü kahve, kırk yıllık hatır.', [nextBtn]);
+    } else if (id === 'always_talk') {
+        const moods = [
+            { flag: 'sad', icon: '🥺', caption: 'Ayrin üzgün... "Hocam, bugün hiç iyi değilim."', reply: 'Sokrates der ki: "Sorgulanmamış hayat yaşanmaya değmez." Hadi, konuşalım kuzum.' },
+            { flag: 'tense', icon: '😰', caption: 'Ayrin gergin... "Hocam, yetişemeyeceğim!"', reply: 'Sokrates: "Bildiğim tek şey, hiçbir şey bilmediğimdir." Önce dur, nefes al kuzum.' },
+            { flag: 'clueless', icon: '🤔', caption: 'Ayrin kararsız... "Hocam, ne yapacağımı bilmiyorum."', reply: 'Sokrates: "Kendini bil." Cevap sende kuzum, sadece biraz sessizlik lazım.' },
+            { flag: 'happy', icon: '😊', caption: 'Ayrin mutlu... "Hocam, bugün her şey harika!"', reply: 'Sokrates: "Mutluluk, ruhun huzurudur." Bu mutluluğu sakla kuzum.' }
+        ];
+        const current = state.flags.talkMood || 0;
+        const m = moods[current];
+        setCaption(m.icon, m.caption, [
+            { label: 'Dinle & Cevapla 💬', action: () => {
+                state.flags.comforted = true; playChime(); spawnSparkles(480, 280);
+                setCaption('🏛️', m.reply, [{ label: 'Devam →', action: () => {
+                    state.flags.talkMood = (current + 1) % moods.length;
+                    state.flags.comforted = false;
+                    setupSceneCaption('always_talk');
+                }}]);
+            }},
+            nextBtn
+        ]);
+    } else if (id === 'sometimes_walk') {
+        setCaption('🌊', 'Sıkılınca doğaya, dağlara ve denize doğru alınan derin bir nefes.', [nextBtn]);
+    } else if (id === 'dec8_birthday') {
+        setCaption('🎂', 'Sarı çiçekler, mum ışığı ve en güzel dilekler...', [
+            { label: state.candlesLit ? 'Mumları Üfle 🕯️' : 'Kutlama Kartını Aç 💌', action: () => {
+                if (state.candlesLit) {
+                    state.candlesLit = false; playBirthdaySong(); spawnSparkles(400, 260);
+                    setupSceneCaption('dec8_birthday');
+                    setTimeout(() => document.getElementById('ending-overlay').classList.remove('hidden'), 1400);
+                } else {
+                    document.getElementById('ending-overlay').classList.remove('hidden');
+                }
+            }}
+        ]);
+    }
+}
+
+function triggerPianoNote() {
+    const scale = [261.63, 293.66, 329.63, 349.23, 392.00, 440.00, 493.88, 523.25];
+    const freq = scale[state.pianoNotesCount % scale.length];
+    state.pianoNotesCount++;
+    playTone(freq, 0.45, 'triangle', 0, 0.13);
+    state.notes.push({ x: 340 + (Math.random() - 0.5) * 90, y: 265, char: ['🎵','🎶','🎼'][state.pianoNotesCount % 3], alpha: 1 });
+}
+
+function spawnSparkles(x, y) {
+    for (let i = 0; i < 12; i++) {
+        const a = (Math.PI * 2 * i) / 12;
+        state.particles.push({ x, y, vx: Math.cos(a) * (1.5 + Math.random() * 2), vy: Math.sin(a) * (1.5 + Math.random() * 2) - 1, emoji: ['✨','❤️','💛'][i % 3], life: 1 });
+    }
+}
+
+canvas.addEventListener('pointerdown', (e) => {
+    if (!state.started) return;
+    initAudio();
+    const rect = canvas.getBoundingClientRect();
+    const x = (e.clientX - rect.left) * (VW / rect.width);
+    const y = (e.clientY - rect.top) * (VH / rect.height);
+    const id = SCENES[state.sceneIndex].id;
+
+    if (id === 'home') {
+        if (x > 470 && x < 570 && y > 350 && y < 395) {
+            playTone(660, 0.15, 'sine', 0, 0.09); spawnSparkles(500, 370);
+            setCaption('🐈', 'Ares mırıldanıyor... "Miyav, güne onunla başlamak ne güzel."', [{ label: 'Devam →', action: () => setupSceneCaption('home') }]);
+        } else if (x < 260) {
+            document.getElementById('wardrobe-overlay').classList.remove('hidden');
+        } else spawnSparkles(x, y);
+    } else if (id === 'entrance') {
+        state.flags.scanned = true; playChime(); spawnSparkles(x, y); setupSceneCaption('entrance');
+    } else if (id === 'corridor') {
+        state.flags.greeted = true; playChime(); spawnSparkles(x, y); setupSceneCaption('corridor');
+    } else if (id === 'yemekhane') {
+        if (x > 585 && x < 705 && y > 180 && y < 260) {
+            state.flags.ayrinHappy = true; playChime(); spawnSparkles(645, 195); setupSceneCaption('yemekhane');
+        } else spawnSparkles(x, y);
+    } else if (id === 'office') {
+        if (x > 89 && x < 161 && y > 113 && y < 197) {
+            playTone(440, 0.2, 'triangle', 0, 0.09);
+            setCaption('🏛️', 'Sokrates: "Sorgulanmamış hayat yaşanmaya değmez." — Güzel bir gün, kuzum.', [{ label: 'Tamam 📖', action: () => setupSceneCaption('office') }]);
+        } else if (x > 215 && x < 303 && y > 150 && y < 242) {
+            playTone(600, 0.2, 'sine', 0, 0.09);
+            setCaption('🤿', 'Dalış: denizin altında başka bir dünya... Fehime Hoca sualtında!', [{ label: 'Harika 🌊', action: () => setupSceneCaption('office') }]);
+            spawnSparkles(259, 208);
+        } else if (x > 335 && x < 423 && y > 150 && y < 242) {
+            playTone(700, 0.2, 'sine', 0, 0.09);
+            setCaption('🏹', 'Okçuluk: nişan al, nefesini tut, bırak. Fehime Hoca hedefte!', [{ label: 'Tamam 🎯', action: () => setupSceneCaption('office') }]);
+            spawnSparkles(379, 208);
+        } else spawnSparkles(x, y);
+    } else if (id === 'jan_piano') {
+        triggerPianoNote();
+    } else if (id === 'feb4_cinema') {
+        state.flags.laugh = true; playChime(); spawnSparkles(x, y);
+    } else if (id === 'apr29_competition') {
+        state.flags.won = true; playChime(); spawnSparkles(330, 210); setupSceneCaption('apr29_competition');
+    } else if (id === 'dec8_birthday') {
+        state.candlesLit = false; playBirthdaySong(); spawnSparkles(400, 260);
+        setupSceneCaption('dec8_birthday');
+        setTimeout(() => document.getElementById('ending-overlay').classList.remove('hidden'), 1200);
+    } else spawnSparkles(x, y);
+});
+
+function rr(x, y, w, h, r, fill, stroke = null, lw = 2) {
+    ctx.beginPath(); ctx.roundRect(x, y, w, h, r);
+    if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+    if (stroke) { ctx.lineWidth = lw; ctx.strokeStyle = stroke; ctx.stroke(); }
+}
+
+function drawPalm(x, y, s = 1) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    ctx.fillStyle = '#78350f';
+    ctx.beginPath(); ctx.moveTo(-6, 0); ctx.quadraticCurveTo(-2, -50, 5, -95); ctx.lineTo(12, -95); ctx.quadraticCurveTo(6, -50, 6, 0); ctx.fill();
+    ctx.fillStyle = '#15803d';
+    [-2.5, -1.9, -1.1, -0.3, 0.4].forEach(a => { ctx.save(); ctx.translate(8, -95); ctx.rotate(a); ctx.beginPath(); ctx.ellipse(24, 0, 28, 7, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore(); });
+    ctx.restore();
+}
+
+function drawMountainRange(baseY, color1, color2) {
+    ctx.fillStyle = color1;
+    ctx.beginPath(); ctx.moveTo(0, baseY); ctx.lineTo(130, baseY - 95); ctx.lineTo(270, baseY - 35); ctx.lineTo(420, baseY - 115); ctx.lineTo(590, baseY - 45); ctx.lineTo(720, baseY - 100); ctx.lineTo(VW, baseY - 40); ctx.lineTo(VW, baseY); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = color2;
+    ctx.beginPath(); ctx.moveTo(0, baseY); ctx.lineTo(190, baseY - 60); ctx.lineTo(350, baseY - 20); ctx.lineTo(510, baseY - 75); ctx.lineTo(680, baseY - 25); ctx.lineTo(VW, baseY - 65); ctx.lineTo(VW, baseY); ctx.closePath(); ctx.fill();
+}
+
+function drawFehime(x, y, facing = 1, scale = 1, seated = false) {
+    const out = OUTFITS[state.outfitIndex];
+    ctx.save(); ctx.translate(x, y); ctx.scale(facing * scale, scale);
+    if (!seated) {
+        ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(0, 48, 22, 6, 0, 0, Math.PI * 2); ctx.fill();
+        rr(-12, 16, 10, 30, 4, out.pants, '#334155', 1.5); rr(2, 16, 10, 30, 4, out.pants, '#334155', 1.5);
+    }
+    rr(-17, -18, 34, 40, 10, out.coat, '#78350f', 2);
+    ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(2, -13, 6, 0.2 * Math.PI, 0.8 * Math.PI); ctx.stroke();
+    ctx.fillStyle = out.hijab; ctx.strokeStyle = out.hijabTrim; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, -34, 19.5, Math.PI, 0); ctx.lineTo(20, -8); ctx.quadraticCurveTo(0, 0, -20, -8); ctx.closePath(); ctx.fill(); ctx.stroke();
+    if (out.beanie) { rr(-17, -51, 34, 13, 6, '#9f1239', '#4c0519', 1.5); ctx.fillStyle = '#be123c'; ctx.beginPath(); ctx.arc(0, -56, 6, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(2, -33, 12.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(6.5, -34, 2.8, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#15803d'; ctx.beginPath(); ctx.arc(6.8, -34, 1.9, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#052e16'; ctx.beginPath(); ctx.arc(7.0, -34, 0.9, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#9a3412'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.arc(5.5, -29.5, 4.4, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+    ctx.fillStyle = 'rgba(251,113,133,0.25)'; ctx.beginPath(); ctx.arc(9, -30, 3.2, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#78350f'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.arc(6.5, -37.5, 3.5, 1.15 * Math.PI, 1.85 * Math.PI); ctx.stroke();
+    ctx.restore();
+}
+
+function drawAyrin(x, y, facing = -1, scale = 1, mood = 'happy', seated = false) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(facing * scale, scale);
+    if (!seated) {
+        ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(0, 46, 20, 6, 0, 0, Math.PI * 2); ctx.fill();
+        rr(-11, 15, 9, 30, 3, '#18181b'); rr(2, 15, 9, 30, 3, '#18181b');
+    }
+    rr(-16, -17, 32, 36, 9, '#4a2c36', '#27151b', 2);
+    ctx.fillStyle = '#fef3c7'; ctx.beginPath(); ctx.moveTo(-4, -17); ctx.lineTo(4, -17); ctx.lineTo(0, -7); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#1c1917';
+    ctx.beginPath(); ctx.moveTo(-12, -30); ctx.quadraticCurveTo(-26, -20, -22, -2); ctx.quadraticCurveTo(-18, 4, -14, -6); ctx.quadraticCurveTo(-16, -18, -10, -28); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.28)'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(-20, -18); ctx.quadraticCurveTo(-22, -10, -20, -4); ctx.stroke();
+    ctx.fillStyle = '#1c1917'; ctx.beginPath(); ctx.arc(0, -33, 14.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#f5c9a3'; ctx.beginPath(); ctx.arc(2, -32, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1c1917'; ctx.beginPath(); ctx.arc(1, -35, 12.2, Math.PI * 1.05, Math.PI * 1.85); ctx.fill();
+    ctx.strokeStyle = '#292524'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(6.5, -33, 3.8, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(1, -33.5); ctx.lineTo(2.7, -33.5); ctx.stroke();
+    ctx.fillStyle = '#1c1917'; ctx.beginPath(); ctx.arc(6.8, -33, 1.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(251,113,133,0.28)'; ctx.beginPath(); ctx.arc(8, -28, 2.8, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = 1.7; ctx.beginPath();
+    if (mood === 'laugh') { ctx.arc(5.5, -29, 4.8, 0, Math.PI); ctx.fillStyle = '#fca5a5'; ctx.fill(); }
+    else if (mood === 'sad') { ctx.arc(5.5, -24.5, 3.6, 1.15 * Math.PI, 1.85 * Math.PI); }
+    else { ctx.arc(5.5, -28.5, 4.2, 0.1 * Math.PI, 0.9 * Math.PI); }
+    ctx.stroke();
+    ctx.restore();
+}
+
+function drawMikail(x, y) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(1.16, 1.24);
+    ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.beginPath(); ctx.ellipse(0, 46, 20, 6, 0, 0, Math.PI * 2); ctx.fill();
+    rr(-11, 12, 9, 32, 3, '#1e293b'); rr(2, 12, 9, 32, 3, '#1e293b');
+    rr(-17, -22, 34, 38, 8, '#0f766e', '#134e4a', 2);
+    ctx.fillStyle = '#fed7aa'; ctx.beginPath(); ctx.arc(0, -36, 12, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#292524'; ctx.beginPath(); ctx.arc(0, -40, 12, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(-4, -36, 1.5, 0, Math.PI * 2); ctx.arc(4, -36, 1.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#9a3412'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.arc(0, -33, 4, 0.1 * Math.PI, 0.9 * Math.PI); ctx.stroke();
+    ctx.restore();
+}
+
+function drawStudent(x, y, hair = '#451a03', top = '#a78bfa', hasHijab = false, happy = true) {
+    ctx.save(); ctx.translate(x, y);
+    ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.beginPath(); ctx.ellipse(0, 44, 18, 5, 0, 0, Math.PI * 2); ctx.fill();
+    rr(-10, 14, 8, 28, 3, '#334155'); rr(2, 14, 8, 28, 3, '#334155');
+    rr(-15, -16, 30, 34, 9, top, '#475569', 1.5);
+    if (hasHijab) { ctx.fillStyle = hair; ctx.beginPath(); ctx.arc(0, -31, 16, Math.PI, 0); ctx.lineTo(16, -12); ctx.lineTo(-16, -12); ctx.closePath(); ctx.fill(); }
+    else { ctx.fillStyle = hair; ctx.beginPath(); ctx.arc(0, -31, 16, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = '#fed7aa'; ctx.beginPath(); ctx.arc(0, -30, 11.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(-4, -31, 1.5, 0, Math.PI * 2); ctx.arc(4, -31, 1.5, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#9a3412'; ctx.lineWidth = 1.6; ctx.beginPath();
+    if (happy) ctx.arc(0, -28, 4.2, 0.1 * Math.PI, 0.9 * Math.PI); else { ctx.moveTo(-3, -26); ctx.lineTo(3, -26); }
+    ctx.stroke();
+    ctx.restore();
+}
+
+function drawVW(x, y, scale = 1, withAyrin = false, wipers = false) {
+    ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
+    ctx.fillStyle = 'rgba(0,0,0,0.28)'; ctx.beginPath(); ctx.ellipse(0, 27, 68, 11, 0, 0, Math.PI * 2); ctx.fill();
+    rr(-64, -14, 128, 35, 13, '#f8fafc', '#334155', 2.8);
+    rr(-38, -36, 76, 25, 11, '#bae6fd', '#0284c7', 2.5);
+    ctx.fillStyle = '#1d4ed8'; ctx.beginPath(); ctx.arc(54, 3, 8, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.arc(54, 3, 6.2, 0, Math.PI * 2); ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 7px Nunito'; ctx.textAlign = 'center'; ctx.fillText('VW', 54, 5.5);
+    ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.ellipse(62, -2, 4, 6, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = OUTFITS[state.outfitIndex].hijab; ctx.beginPath(); ctx.arc(14, -23, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fde68a'; ctx.beginPath(); ctx.arc(16, -22, 6.5, 0, Math.PI * 2); ctx.fill();
+    if (withAyrin) { ctx.fillStyle = '#1c1917'; ctx.beginPath(); ctx.arc(-10, -23, 10, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#f5c9a3'; ctx.beginPath(); ctx.arc(-8, -22, 6.5, 0, Math.PI * 2); ctx.fill(); }
+    if (wipers) { const ang = Math.sin(state.sceneTime * 10) * 0.5 - 0.3; ctx.save(); ctx.translate(28, -13); ctx.rotate(ang); ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-14, -18); ctx.stroke(); ctx.restore(); }
+    [-38, 38].forEach(wx => { ctx.fillStyle = '#1e293b'; ctx.beginPath(); ctx.arc(wx, 21, 13, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#cbd5e1'; ctx.beginPath(); ctx.arc(wx, 21, 5.5, 0, Math.PI * 2); ctx.fill(); });
+    ctx.restore();
+}
+
+function drawSocratesFrame(x, y) {
+    rr(x - 36, y - 42, 72, 84, 8, '#fffbeb', '#78350f', 4);
+    ctx.fillStyle = '#57534e'; ctx.beginPath(); ctx.arc(x, y - 8, 16, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#e7e5e4'; ctx.beginPath(); ctx.arc(x, y - 12, 11, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#44403c'; ctx.font = 'bold 9px Nunito'; ctx.textAlign = 'center'; ctx.fillText('SOKRATES', x, y + 32);
+}
+
+function render() {
+    ctx.clearRect(0, 0, VW, VH);
+    const id = SCENES[state.sceneIndex].id;
+    const t = state.sceneTime;
+
+    if (id === 'home') {
+        const g = ctx.createLinearGradient(0, 0, 0, 265); g.addColorStop(0, '#fef3c7'); g.addColorStop(1, '#fde68a');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, VW, 265);
+        ctx.fillStyle = '#d97706'; ctx.fillRect(0, 265, VW, 235);
+        ctx.strokeStyle = '#b45309'; ctx.lineWidth = 1.5;
+        for (let py = 300; py < VH; py += 34) { ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(VW, py); ctx.stroke(); }
+        rr(280, 38, 240, 155, 16, '#7dd3fc', '#78350f', 6);
+        ctx.fillStyle = '#0284c7'; ctx.fillRect(284, 150, 232, 39);
+        ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(475, 78, 22, 0, Math.PI * 2); ctx.fill();
+        drawPalm(345, 188, 0.72); drawPalm(435, 188, 0.58);
+        rr(585, 115, 130, 165, 10, '#92400e', '#451a03', 3);
+        [155, 200, 245].forEach(sy => { ctx.fillStyle = '#78350f'; ctx.fillRect(592, sy, 116, 6); ['#ef4444','#3b82f6','#10b981','#f59e0b','#8b5cf6'].forEach((bc, bi) => rr(600 + bi * 21, sy - 26, 16, 26, 3, bc)); });
+        rr(85, 135, 130, 195, 14, '#b45309', '#78350f', 4);
+        ctx.beginPath(); ctx.moveTo(150, 135); ctx.lineTo(150, 330); ctx.stroke();
+        ctx.fillStyle = '#fecdd3'; ctx.beginPath(); ctx.ellipse(400, 370, 210, 56, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fb7185'; ctx.lineWidth = 3; ctx.stroke();
+        rr(385, 300, 110, 44, 10, '#78350f', '#451a03', 2);
+        rr(428, 282, 22, 18, 4, '#fff', '#78350f', 2);
+        ctx.font = '16px Fredoka'; ctx.fillText('♨️', 432, 276 - Math.sin(t * 3) * 3);
+        drawFehime(270, 330, 1, 1.15);
+        // Ares the cat
+        const cx = 520, cy = 372;
+        ctx.fillStyle = 'rgba(0,0,0,0.15)'; ctx.beginPath(); ctx.ellipse(cx, cy + 16, 26, 6, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#f8fafc'; ctx.beginPath(); ctx.ellipse(cx, cy, 22, 13, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 7; ctx.lineCap = 'round'; ctx.beginPath(); ctx.arc(cx + 20, cy + 6, 10, -0.3, 1.6); ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx - 20, cy - 6, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(cx - 28, cy - 14); ctx.lineTo(cx - 25, cy - 22); ctx.lineTo(cx - 20, cy - 15); ctx.fill();
+        ctx.beginPath(); ctx.moveTo(cx - 18, cy - 15); ctx.lineTo(cx - 14, cy - 22); ctx.lineTo(cx - 10, cy - 14); ctx.fill();
+        ctx.strokeStyle = '#475569'; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(cx - 24, cy - 6); ctx.lineTo(cx - 20, cy - 6); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(cx - 15, cy - 6); ctx.lineTo(cx - 11, cy - 6); ctx.stroke();
+        ctx.fillStyle = '#fda4af'; ctx.beginPath(); ctx.arc(cx - 17.5, cy - 2, 1.6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(71,85,105,0.55)'; ctx.font = 'bold 12px Nunito'; ctx.textAlign = 'center';
+        ctx.fillText('z', cx + 26, cy - 26 + Math.sin(t * 2) * 2);
+        ctx.fillText('z', cx + 34, cy - 34 + Math.sin(t * 2 + 0.5) * 2);
+    }
+
+    else if (id === 'driving') {
+        const sky = ctx.createLinearGradient(0, 0, 0, 210); sky.addColorStop(0, '#38bdf8'); sky.addColorStop(1, '#bae6fd');
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, VW, 210);
+        ctx.fillStyle = '#fde047'; ctx.beginPath(); ctx.arc(680, 62, 34, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,0.9)';
+        [140, 430, 710].forEach((bx, bi) => {
+            const cx = ((bx - t * 18) % (VW + 140) + VW + 140) % (VW + 140) - 70;
+            const cy = 60 + bi * 14;
+            ctx.beginPath(); ctx.arc(cx, cy, 20, 0, Math.PI * 2); ctx.arc(cx + 24, cy - 6, 25, 0, Math.PI * 2); ctx.arc(cx + 46, cy, 18, 0, Math.PI * 2); ctx.fill();
+        });
+        drawMountainRange(205, '#64748b', '#94a3b8');
+        ctx.fillStyle = '#0284c7'; ctx.fillRect(0, 205, VW, 42);
+        ctx.fillStyle = '#fde68a'; ctx.fillRect(0, 247, VW, 22);
+
+        if (!state.car) state.car = { x: 340, y: 342, vx: 0, speed: 0, scroll: 0, warnCooldown: 0 };
+        const car = state.car;
+
+        for (let i = 0; i < 6; i++) {
+            const px = ((i * 165 - car.scroll) % (VW + 120) + VW + 120) % (VW + 120) - 60;
+            drawPalm(px, 260, 0.85);
+        }
+        ctx.fillStyle = '#334155'; ctx.fillRect(0, 268, VW, 232);
+        ctx.strokeStyle = '#f8fafc'; ctx.lineWidth = 4;
+        ctx.setLineDash([34, 26]); ctx.lineDashOffset = -car.scroll * 1.4;
+        ctx.beginPath(); ctx.moveTo(0, 365); ctx.lineTo(VW, 365); ctx.stroke();
+        ctx.setLineDash([]);
+
+        if (!state.walkers) {
+            state.walkers = [
+                { x: 120, y: 300, picked: false, phase: 0 },
+                { x: 560, y: 300, picked: false, phase: 1.4 },
+                { x: 720, y: 300, picked: false, phase: 2.1 }
+            ];
+        }
+
+        if (keys['ArrowLeft'] || keys['a']) car.vx -= 0.6;
+        if (keys['ArrowRight'] || keys['d']) car.vx += 0.6;
+        if (keys['ArrowUp'] || keys['w']) car.speed = Math.min(car.speed + 0.4, 9);
+        if (keys['ArrowDown'] || keys['s']) car.speed = Math.max(car.speed - 0.4, 0);
+
+        car.vx *= 0.86;
+        car.x = Math.max(60, Math.min(VW - 60, car.x + car.vx));
+        car.y = 342 + Math.sin(t * 6) * (car.speed > 0 ? 2 : 0);
+        car.scroll += car.speed;
+
+        state.walkers.forEach(w => {
+            if (w.picked) return;
+            w.x -= car.speed * 0.6;
+            if (w.x < -40) w.x = VW + 40;
+            drawStudent(w.x, w.y, '#78350f', '#f472b6', false, true);
+            ctx.font = '14px Fredoka'; ctx.textAlign = 'center';
+            ctx.fillText('👋', w.x, w.y - 55 + Math.sin(t * 4 + w.phase) * 3);
+            if (Math.abs(w.x - car.x) < 55 && car.speed < 2) {
+                w.picked = true; spawnSparkles(w.x, w.y - 30); playChime();
+                state.pickedStudents++;
+                setCaption('🚗', `Bir öğrenci daha bindi! (${state.pickedStudents} öğrenci) — "Emanetlerimiz güvende!"`, [
+                    { label: 'Devam →', action: () => goToScene(state.sceneIndex + 1) }
+                ]);
+            }
+        });
+
+        car.warnCooldown = Math.max(0, car.warnCooldown - 0.016);
+        const nearEdge = car.x < 90 || car.x > VW - 90;
+        if (nearEdge && car.warnCooldown === 0 && car.speed > 1) {
+            car.warnCooldown = 8;
+            playTone(220, 0.2, 'square', 0, 0.08);
+            setCaption('⚠️', 'Dikkat! Orada öğrenci var — öğrenciler emanet!', [{ label: 'Tamam hocam 🚗', action: () => {} }]);
+        }
+        if (state.pickedStudents === 0 && Math.random() < 0.004 && car.warnCooldown === 0) {
+            car.warnCooldown = 10;
+            const soloMsgs = ['Yalnızsın, dikkatli sür kuzum.','Yol senin, ama dikkat de senin.','Emanet sensin, yavaş git.','Bugün tek başına sürüyorsun — sakin ol kuzum.'];
+            setCaption('🚗', soloMsgs[Math.floor(Math.random() * soloMsgs.length)]);
+        }
+
+        drawVW(car.x, car.y, 1.25, state.pickedStudents > 0, false);
+        ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(8, VH - 34, 300, 26);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 12px Nunito'; ctx.textAlign = 'left';
+        ctx.fillText('← → sür  |  ↑ ↓ hız  |  yavaşla & öğrenci al  |  kenara çıkma!', 16, VH - 16);
+    }
+
+    else if (id === 'entrance') {
+        ctx.fillStyle = '#fffbeb'; ctx.fillRect(0, 0, VW, 265);
+        ctx.fillStyle = '#e2e8f0'; ctx.fillRect(0, 265, VW, 235);
+        rr(185, 32, 430, 52, 14, '#0f766e', '#fde047', 3);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 18px Fredoka'; ctx.textAlign = 'center';
+        ctx.fillText('TDV ANTALYA KIZ ÖĞRENCİ YURDU', 400, 64);
+        rr(85, 125, 165, 115, 10, '#b45309', '#78350f', 4);
+        rr(95, 135, 145, 95, 6, '#fef3c7');
+        rr(108, 148, 52, 34, 4, '#fecdd3'); rr(172, 152, 54, 40, 4, '#bae6fd');
+        rr(320, 145, 150, 180, 12, '#cbd5e1', '#64748b', 3);
+        drawPalm(680, 270, 0.72);
+        rr(495, 205, 54, 80, 10, '#1e293b', '#38bdf8', 3);
+        ctx.fillStyle = state.flags.scanned ? '#22c55e' : '#0ea5e9'; ctx.fillRect(508, 222, 28, 32);
+        drawFehime(390, 330, 1, 1.15);
+    }
+
+    else if (id === 'corridor') {
+        ctx.fillStyle = '#fef3c7'; ctx.fillRect(0, 0, VW, 265);
+        ctx.fillStyle = '#cbd5e1'; ctx.fillRect(0, 265, VW, 235);
+        rr(75, 65, 135, 120, 12, '#bae6fd', '#92400e', 4);
+        drawPalm(135, 183, 0.55);
+        rr(565, 165, 145, 195, 10, '#94a3b8', '#475569', 4);
+        ctx.beginPath(); ctx.moveTo(637, 165); ctx.lineTo(637, 360); ctx.stroke();
+        rr(605, 135, 65, 22, 6, '#1e293b');
+        ctx.fillStyle = '#facc15'; ctx.font = 'bold 11px Nunito'; ctx.textAlign = 'center'; ctx.fillText('ASANSÖR', 637, 150);
+        drawFehime(210, 330, 1, 1.1);
+        drawStudent(350, 325, '#451a03', '#f472b6', false, true);
+        drawStudent(460, 332, '#78350f', '#38bdf8', true, true);
+    }
+
+    else if (id === 'yemekhane') {
+        ctx.fillStyle = '#fff7ed'; ctx.fillRect(0, 0, VW, 255);
+        ctx.fillStyle = '#fed7aa'; ctx.fillRect(0, 255, VW, 245);
+        rr(290, 22, 220, 38, 12, '#ea580c', '#fff', 2);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 16px Fredoka'; ctx.textAlign = 'center';
+        ctx.fillText('YEMEKHANE 🥐☕', 400, 47);
+        rr(95, 225, 180, 68, 12, '#92400e', '#451a03', 3);
+        ctx.font = '24px Fredoka'; ctx.fillText('🫖 🥯 🧀 🫒', 185, 218);
+
+        const tablePositions = [];
+        for (let row = 0; row < 3; row++)
+            for (let col = 0; col < 4; col++)
+                tablePositions.push({ x: 175 + col * 155, y: 275 + row * 62 });
+
+        tablePositions.sort((a, b) => a.y - b.y).forEach(tb => {
+            rr(tb.x - 34, tb.y, 68, 22, 6, '#fff', '#d97706', 2);
+            ctx.font = '14px Fredoka'; ctx.fillText('🍽️', tb.x, tb.y + 14);
+            drawStudent(tb.x - 22, tb.y - 8, ['#451a03','#78350f','#292524'][tb.x % 3], ['#f472b6','#38bdf8','#a78bfa','#34d399'][tb.x % 4], tb.x % 2 === 0, true);
+            drawStudent(tb.x + 22, tb.y - 8, ['#1c1917','#57534e'][tb.y % 2], ['#fbbf24','#60a5fa','#f87171'][tb.y % 3], false, true);
+        });
+
+        drawAyrin(645, 205, -1, 0.98, 'happy', true);
+        rr(585, 224, 120, 38, 10, '#ffffff', '#d97706', 2.5);
+        ctx.font = '16px Fredoka'; ctx.fillText('🥐 ☕', 645, 248);
+        drawFehime(255, 340, 1, 1.1);
+    }
+
+    else if (id === 'office') {
+        ctx.fillStyle = '#fefce8'; ctx.fillRect(0, 0, VW, 265);
+        ctx.fillStyle = '#b45309'; ctx.fillRect(0, 265, VW, 235);
+        rr(255, 22, 290, 36, 12, '#78350f', '#fde047', 2);
+        ctx.fillStyle = '#fef08a'; ctx.font = 'bold 14px Fredoka'; ctx.textAlign = 'center';
+        ctx.fillText('YURT MÜDÜRÜ — FEHİME HOCA', 400, 45);
+        drawSocratesFrame(125, 155);
+        rr(215, 150, 88, 92, 12, '#e0f2fe', '#0284c7', 2.5);
+        ctx.font = '34px Fredoka'; ctx.fillText('🤿', 259, 208);
+        rr(335, 150, 88, 92, 12, '#dcfce7', '#16a34a', 2.5);
+        ctx.font = '34px Fredoka'; ctx.fillText('🏹', 379, 208);
+        rr(455, 150, 95, 92, 12, '#ffedd5', '#ea580c', 2.5);
+        ctx.font = '28px Fredoka'; ctx.fillText('⛺📚', 502, 208);
+        rr(260, 315, 280, 68, 14, '#78350f', '#451a03', 3);
+        ctx.font = '24px Fredoka'; ctx.fillText('☕ 🏛️ 📖', 400, 310);
+        drawFehime(205, 330, 1, 1.12);
+    }
+
+    else if (id === 'jan_piano') {
+        ctx.fillStyle = '#fef3c7'; ctx.fillRect(0, 0, VW, 270);
+        ctx.fillStyle = '#92400e'; ctx.fillRect(0, 270, VW, 230);
+        ctx.fillStyle = '#fbbf24'; ctx.beginPath(); ctx.moveTo(130, 110); ctx.lineTo(170, 110); ctx.lineTo(185, 150); ctx.lineTo(115, 150); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#451a03'; ctx.fillRect(147, 150, 6, 130);
+        rr(285, 155, 230, 145, 12, '#292524', '#0c0a09', 4);
+        rr(350, 165, 100, 42, 4, '#fffbeb', '#78350f', 2);
+        ctx.fillStyle = '#44403c'; ctx.font = '14px Fredoka'; ctx.textAlign = 'center'; ctx.fillText('🎼 ♪ ♫ ♩', 400, 191);
+        rr(298, 228, 204, 26, 4, '#ffffff', '#1c1917', 2);
+        for (let kx = 310; kx < 490; kx += 18) { ctx.fillStyle = '#1c1917'; ctx.fillRect(kx, 228, 9, 16); }
+        drawFehime(245, 318, 1, 1.12);
+        drawAyrin(555, 318, -1, 1.12, 'happy');
+    }
+
+    else if (id === 'feb1_kepez') {
+        const sky = ctx.createLinearGradient(0, 0, 0, 265); sky.addColorStop(0, '#1e293b'); sky.addColorStop(1, '#334155');
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, VW, 265);
+        [150, 420, 690].forEach(lx => {
+            ctx.fillStyle = '#475569'; ctx.fillRect(lx, 110, 6, 155);
+            const glow = ctx.createRadialGradient(lx + 3, 110, 4, lx + 3, 110, 75);
+            glow.addColorStop(0, 'rgba(254, 240, 138, 0.7)'); glow.addColorStop(1, 'rgba(254, 240, 138, 0)');
+            ctx.fillStyle = glow; ctx.beginPath(); ctx.arc(lx + 3, 110, 75, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.globalAlpha = 0.45; drawPalm(260, 265, 0.8); drawPalm(570, 265, 0.85); ctx.globalAlpha = 1;
+        ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 265, VW, 235);
+        [150, 420, 690].forEach(lx => { ctx.fillStyle = 'rgba(253, 224, 71, 0.14)'; ctx.beginPath(); ctx.ellipse(lx, 360, 45, 16, 0, 0, Math.PI * 2); ctx.fill(); });
+        drawVW(395, 335, 1.32, true, true);
+        ctx.strokeStyle = 'rgba(186, 230, 253, 0.65)'; ctx.lineWidth = 2;
+        state.raindrops.forEach(r => { ctx.beginPath(); ctx.moveTo(r.x, r.y); ctx.lineTo(r.x - 5, r.y + r.l); ctx.stroke(); });
+    }
+
+    else if (id === 'feb4_cinema') {
+        ctx.fillStyle = '#181028'; ctx.fillRect(0, 0, VW, VH);
+        rr(170, 32, 460, 185, 12, '#fef9c3', '#f59e0b', 4);
+        ctx.fillStyle = '#0c1a2b'; ctx.fillRect(180, 40, 440, 168);
+        ctx.fillStyle = '#1e3a5f'; ctx.beginPath();
+        ctx.moveTo(180, 208); ctx.lineTo(280, 120); ctx.lineTo(360, 175); ctx.lineTo(470, 95); ctx.lineTo(620, 208); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#e0f2fe'; ctx.font = 'bold 44px Fredoka'; ctx.textAlign = 'center';
+        ctx.fillText('GREENLAND', 400, 140);
+        ctx.fillStyle = '#fde047'; ctx.font = 'bold 14px Nunito';
+        ctx.fillText('2020 • GERİLİM • 2s 00dk', 400, 168);
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.08)';
+        ctx.beginPath(); ctx.moveTo(400, 490); ctx.lineTo(170, 32); ctx.lineTo(630, 32); ctx.closePath(); ctx.fill();
+        for (let sx = 120; sx <= 680; sx += 90) { rr(sx - 32, 315, 64, 75, 12, '#991b1b', '#450a0a', 2); }
+        drawFehime(345, 335, 1, 1.15, true);
+        drawAyrin(455, 335, -1, 1.15, 'laugh', true);
+        ctx.font = '24px Fredoka';
+        ctx.fillText('😂', 310, 275 - Math.sin(t * 8) * 4);
+        ctx.fillText('😂', 490, 275 - Math.cos(t * 8) * 4);
+    }
+
+    else if (id === 'apr5_waterfall') {
+        const sky = ctx.createLinearGradient(0, 0, 0, 240); sky.addColorStop(0, '#7dd3fc'); sky.addColorStop(1, '#dcfce7');
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, VW, 240);
+        drawMountainRange(235, '#15803d', '#16a34a');
+        ctx.fillStyle = '#22c55e'; ctx.fillRect(0, 235, VW, 265);
+        rr(325, 55, 150, 210, 18, '#0ea5e9', '#bae6fd', 4);
+        ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 3;
+        for (let wy = 75; wy < 250; wy += 32) {
+            const offset = (t * 60) % 32;
+            ctx.beginPath(); ctx.moveTo(355, wy + offset); ctx.lineTo(355, wy + offset + 14); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(435, wy + offset); ctx.lineTo(435, wy + offset + 14); ctx.stroke();
+        }
+        ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.ellipse(400, 272, 145, 30, 0, 0, Math.PI * 2); ctx.fill();
+        rr(155, 355, 155, 52, 10, '#fecdd3', '#e11d48', 2);
+        drawFehime(215, 335, 1, 1.12);
+        drawAyrin(585, 335, -1, 1.12, 'happy');
+        drawStudent(680, 335, '#881337', '#d97706', true, true);
+    }
+
+    else if (id === 'apr29_competition') {
+        ctx.fillStyle = '#fef3c7'; ctx.fillRect(0, 0, VW, 275);
+        ctx.fillStyle = '#fde68a'; ctx.fillRect(0, 275, VW, 225);
+        rr(140, 220, 520, 68, 10, '#78350f', '#fde047', 3);
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.14)';
+        ctx.beginPath(); ctx.moveTo(360, 0); ctx.lineTo(220, 255); ctx.lineTo(500, 255); ctx.closePath(); ctx.fill();
+        rr(250, 42, 300, 125, 10, '#ffffff', '#6366f1', 4);
+        ctx.fillStyle = '#312e81'; ctx.font = 'bold 14px Fredoka'; ctx.textAlign = 'center';
+        ctx.fillText('SUNUM & YARIŞMA', 400, 95);
+        if (state.flags.won) { ctx.font = '32px Fredoka'; ctx.fillText('🏆 🥇', 400, 142); }
+        drawAyrin(360, 185, 1, 0.95, 'happy');
+        rr(382, 175, 34, 52, 6, '#b45309', '#451a03', 2);
+        for (let row = 0; row < 2; row++) {
+            for (let ax = 55; ax <= 745; ax += 48) {
+                if (Math.abs(ax - 210) < 45 && row === 1) continue;
+                ctx.fillStyle = row === 0 ? '#1e1b4b' : '#0f172a';
+                ctx.beginPath(); ctx.arc(ax, 340 + row * 28, 13, 0, Math.PI * 2); ctx.fill();
+                rr(ax - 16, 353 + row * 28, 32, 26, 8, row === 0 ? '#1e1b4b' : '#0f172a');
+            }
+        }
+        drawFehime(210, 375, 1, 1.15);
+        ctx.font = '22px Fredoka'; ctx.fillText('👏', 242, 355 - Math.sin(t * 9) * 3);
+    }
+
+    else if (id === 'jun18_kaleici') {
+        const sky = ctx.createLinearGradient(0, 0, 0, 210); sky.addColorStop(0, '#38bdf8'); sky.addColorStop(1, '#fef3c7');
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, VW, 210);
+        ctx.fillStyle = '#0284c7'; ctx.fillRect(460, 155, 340, 65);
+        rr(40, 55, 290, 215, 8, '#d6d3d1', '#78716c', 4);
+        rr(95, 75, 160, 95, 8, '#fef3c7', '#78350f', 4);
+        ctx.fillStyle = '#991b1b'; ctx.beginPath(); ctx.moveTo(80, 75); ctx.lineTo(175, 30); ctx.lineTo(270, 75); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#e7e5e4'; ctx.fillRect(0, 265, VW, 235);
+        drawStudent(150, 315, '#451a03', '#334155', false, true);
+        drawStudent(230, 325, '#1c1917', '#0ea5e9', false, true);
+        drawStudent(305, 315, '#881337', '#be123c', true,  true);
+        drawFehime(385, 315, 1, 1.08);
+        drawAyrin(535, 315, -1, 1.08, 'happy');
+        rr(280, 335, 290, 48, 12, '#ffffff', '#b45309', 3);
+        rr(485, 314, 52, 22, 10, '#f8fafc', '#94a3b8', 2);
+        ctx.font = '22px Fredoka'; ctx.textAlign = 'center'; ctx.fillText('🍒🍒', 511, 316);
+        drawVW(650, 240, 0.7, false, false);
+    }
+
+    else if (id === 'oct20_akdeniz') {
+        ctx.fillStyle = '#bae6fd'; ctx.fillRect(0, 0, VW, 255);
+        ctx.fillStyle = '#e2e8f0'; ctx.fillRect(0, 255, VW, 245);
+        drawPalm(95, 260, 0.85); drawPalm(710, 260, 0.85);
+        const clubs = ['🏹 OKÇULUK', '🤿 SUALTI', '🎭 TİYATRO', '🎨 SANAT', '⚽ SPOR', '📚 KİTAP'];
+        clubs.forEach((name, i) => {
+            const tx = 60 + i * 115;
+            rr(tx, 115, 100, 115, 10, i % 2 ? '#e0f2fe' : '#fef3c7', i % 2 ? '#0284c7' : '#d97706', 3);
+            rr(tx, 95, 100, 26, 6, i % 2 ? '#0369a1' : '#0f766e');
+            ctx.fillStyle = '#fff'; ctx.font = 'bold 11px Fredoka'; ctx.textAlign = 'center';
+            ctx.fillText(name, tx + 50, 112);
+        });
+        drawFehime(270, 325, 1, 1.08);
+        drawAyrin(385, 325, 1, 1.08, 'happy');
+        drawMikail(535, 318);
+        rr(320, 345, 175, 42, 10, '#ffffff', '#b45309', 2.5);
+        ctx.font = '22px Fredoka'; ctx.fillText('🥪 🥤 🥪', 407, 342);
+    }
+
+    else if (id === 'always_coffee') {
+        ctx.fillStyle = '#fefce8'; ctx.fillRect(0, 0, VW, 265);
+        ctx.fillStyle = '#b45309'; ctx.fillRect(0, 265, VW, 235);
+        drawSocratesFrame(400, 125);
+        drawPalm(115, 265, 0.65); drawPalm(685, 265, 0.65);
+        drawFehime(270, 325, 1, 1.15);
+        drawAyrin(530, 325, -1, 1.15, 'happy');
+        rr(315, 335, 170, 50, 12, '#78350f', '#451a03', 3);
+        ctx.font = '26px Fredoka'; ctx.textAlign = 'center'; ctx.fillText('☕ 🍬 ☕', 400, 330);
+    }
+
+    else if (id === 'always_talk') {
+        const g = ctx.createLinearGradient(0, 0, VW, 265); g.addColorStop(0, '#fef3c7'); g.addColorStop(1, '#fed7aa');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, VW, 265);
+        ctx.fillStyle = '#92400e'; ctx.fillRect(0, 265, VW, 235);
+        drawSocratesFrame(155, 145);
+        drawFehime(315, 325, 1, 1.15);
+        drawAyrin(485, 325, -1, 1.15, state.flags.comforted ? 'happy' : (state.flags.talkMood === 0 ? 'sad' : 'happy'));
+        rr(335, 342, 130, 42, 10, '#fffbeb', '#78350f', 2.5);
+        ctx.font = '20px Fredoka'; ctx.textAlign = 'center'; ctx.fillText('🫖 ❤️', 400, 338);
+    }
+
+    else if (id === 'sometimes_walk') {
+        const sky = ctx.createLinearGradient(0, 0, 0, 210); sky.addColorStop(0, '#38bdf8'); sky.addColorStop(1, '#e0f2fe');
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, VW, 210);
+        drawMountainRange(205, '#475569', '#94a3b8');
+        ctx.fillStyle = '#0ea5e9'; ctx.fillRect(0, 205, VW, 55);
+        ctx.fillStyle = '#fde68a'; ctx.fillRect(0, 260, VW, 240);
+        drawPalm(140, 265, 0.9); drawPalm(660, 265, 0.9);
+        drawFehime(335, 330, 1, 1.15);
+        drawAyrin(465, 330, 1, 1.15, 'happy');
+    }
+
+    else if (id === 'dec8_birthday') {
+        const bg = ctx.createLinearGradient(0, 0, 0, 275); bg.addColorStop(0, '#2e1065'); bg.addColorStop(1, '#701a75');
+        ctx.fillStyle = bg; ctx.fillRect(0, 0, VW, 275);
+        ctx.fillStyle = '#fef3c7'; ctx.fillRect(0, 275, VW, 225);
+        for (let lx = 35; lx < VW; lx += 52) {
+            ctx.fillStyle = lx % 104 === 35 ? '#fde047' : '#fb7185';
+            ctx.beginPath(); ctx.arc(lx, 52 + Math.sin(lx * 0.05) * 14, 6, 0, Math.PI * 2); ctx.fill();
+        }
+        [120, 680].forEach((bx, bi) => {
+            ctx.fillStyle = bi === 0 ? '#facc15' : '#fb7185';
+            ctx.beginPath(); ctx.ellipse(bx, 135 + Math.sin(t * 2 + bi) * 5, 22, 28, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.moveTo(bx, 163); ctx.lineTo(bx, 225); ctx.stroke();
+        });
+        rr(230, 75, 340, 42, 14, '#be123c', '#fde047', 3);
+        ctx.fillStyle = '#fff'; ctx.font = 'bold 16px Fredoka'; ctx.textAlign = 'center';
+        ctx.fillText('🎂 İYİ Kİ DOĞDUNUZ FEHİME HOCAM! 🎂', 400, 102);
+        drawFehime(275, 325, 1, 1.15);
+        drawAyrin(525, 325, -1, 1.15, 'happy');
+        rr(320, 322, 160, 56, 12, '#ffffff', '#e11d48', 3);
+        rr(340, 294, 24, 28, 6, '#38bdf8', '#0284c7', 2);
+        [[-8, -10], [0, -14], [8, -10], [-4, -4], [5, -4]].forEach(([fx, fy]) => {
+            ctx.fillStyle = '#facc15'; ctx.beginPath(); ctx.arc(352 + fx, 292 + fy, 6.5, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = '#b45309'; ctx.beginPath(); ctx.arc(352 + fx, 292 + fy, 2.2, 0, Math.PI * 2); ctx.fill();
+        });
+        rr(392, 296, 62, 26, 6, '#fda4af', '#e11d48', 2);
+        rr(402, 276, 42, 20, 6, '#fff1f2', '#e11d48', 2);
+        [412, 423, 434].forEach(cx => {
+            ctx.fillStyle = '#facc15'; ctx.fillRect(cx - 2, 264, 4, 12);
+            if (state.candlesLit) {
+                ctx.fillStyle = '#f97316';
+                ctx.beginPath(); ctx.ellipse(cx, 259 + Math.sin(t * 14 + cx) * 1.5, 3.5, 5.5, 0, 0, Math.PI * 2); ctx.fill();
+            }
+        });
+        state.confetti.forEach(c => {
+            c.y += c.vy; c.rot += 0.05; if (c.y > VH) c.y = -10;
+            ctx.save(); ctx.translate(c.x, c.y); ctx.rotate(c.rot);
+            ctx.fillStyle = c.c; ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+            ctx.restore();
+        });
+    }
+
+    state.notes.forEach((n, i) => {
+        n.y -= 1.2; n.alpha -= 0.012;
+        ctx.save(); ctx.globalAlpha = Math.max(0, n.alpha); ctx.font = '24px Fredoka'; ctx.fillText(n.char, n.x, n.y); ctx.restore();
+        if (n.alpha <= 0) state.notes.splice(i, 1);
+    });
+
+    state.particles.forEach((p, i) => {
+        p.x += p.vx; p.y += p.vy; p.life -= 0.02;
+        ctx.save(); ctx.globalAlpha = Math.max(0, p.life); ctx.font = '18px Fredoka'; ctx.fillText(p.emoji, p.x, p.y); ctx.restore();
+        if (p.life <= 0) state.particles.splice(i, 1);
+    });
+}
+
+let last = 0;
+function loop(ts) {
+    const dt = (ts - last) / 1000 || 0.016;
+    last = ts;
+    state.sceneTime += dt;
+    render();
+    requestAnimationFrame(loop);
+}
+
+render();
+</script>
+</body>
+</html>
